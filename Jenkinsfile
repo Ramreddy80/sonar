@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -9,6 +8,7 @@ pipeline {
 
     stages {
 
+        // Stage 1: Checkout source code
         stage('Checkout') {
             steps {
                 git branch: 'main',
@@ -16,20 +16,34 @@ pipeline {
             }
         }
 
+        // Stage 2: Build Java application
         stage('Build Application') {
             steps {
                 bat 'mvn clean package'
             }
         }
 
-        stage('Build Docker Image') {
+        // Stage 3: SonarQube analysis
+        stage('SonarQube Analysis') {
             steps {
-                script {
-                    docker.build("${DOCKER_IMAGE}:${BUILD_NUMBER}")
+                withSonarQubeEnv('SonarQube') {
+                    bat 'mvn sonar:sonar'
                 }
             }
         }
 
+        // Stage 4: Build Docker image
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    docker.build(
+                        "${DOCKER_IMAGE}:${BUILD_NUMBER}"
+                    )
+                }
+            }
+        }
+
+        // Stage 5: Push Docker image
         stage('Push Docker Image') {
             steps {
                 script {
@@ -50,69 +64,24 @@ pipeline {
         }
     }
 
+    // Post build actions
     post {
         success {
-            echo 'Docker image successfully pushed to Docker Hub!'
+            echo '================================'
+            echo 'BUILD SUCCESSFUL!'
+            echo 'Docker image pushed successfully!'
+            echo '================================'
         }
 
         failure {
-            echo 'Pipeline execution failed!'
-        }
-    }
-}
-pipeline {
-    agent any
-    
-    environment {
-        DOCKER_IMAGE = 'ramreddy80/jenkins-java-app'
-        DOCKER_CREDENTIALS = 'dockerhub-credentials'
-    }
-
-    stages {
-
-        stage('Checkout') {
-            steps {
-                git branch: 'main',
-                    url: 'https://github.com/Ramreddy80/sonar.git'
-            }
+            echo '================================'
+            echo 'BUILD FAILED!'
+            echo 'Please check Jenkins console output.'
+            echo '================================'
         }
 
-        stage('Build Application') {
-            steps {
-                bat 'mvn clean package'
-            }
-        }
-
-        stage('Build Docker Image') {
-            steps {
-                script {
-                    docker.build("${DOCKER_IMAGE}:${BUILD_NUMBER}")
-                }
-            }
-        }
-
-        stage('Push Docker Image') {
-            steps {
-                script {
-                    docker.withRegistry(
-                        'https://index.docker.io/v1/',
-                        'dockerhub-credentials'
-                    ) {
-                        docker.image(
-                    'ramreddy80/jenkins-java-app:7'
-                ).push()
-                }
-            }
-        }
-    }
-
-    post {
-        success {
-            echo 'Docker image successfully pushed to Docker Hub!'
-        }
-
-        failure {
-            echo 'Pipeline execution failed!'
+        always {
+            echo 'Jenkins pipeline execution completed.'
         }
     }
 }
