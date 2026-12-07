@@ -34,16 +34,11 @@ pipeline {
                 script {
                     docker.withRegistry(
                         'https://index.docker.io/v1/',
-                        DOCKER_CREDENTIALS
+                        'dockerhub-credentials'
                     ) {
                         docker.image(
-                            "${DOCKER_IMAGE}:${BUILD_NUMBER}"
-                        ).push()
-
-                        docker.image(
-                            "${DOCKER_IMAGE}:${BUILD_NUMBER}"
-                        ).push('latest')
-                    }
+                    'ramreddy80/jenkins-java-app:7'
+                ).push()
                 }
             }
         }
